@@ -6,6 +6,16 @@ Projeto de portfólio. O objetivo é demonstrar um fluxo de compra completo, com
 
 > **Pagamento simulado:** o projeto usa uma simulação local, identificada na tela do pedido. A integração com o sandbox Juntos Se Faz está escrita, mas não foi testada com o serviço real. O motivo está em [Por que a simulação](#por-que-a-simulação).
 
+## Telas
+
+![Página de planos no computador](docs/planos-computador.jpg)
+
+| 1. Planos | 2. Dados | 3. PIX | 4. Confirmação |
+| --- | --- | --- | --- |
+| ![Planos no celular](docs/planos.jpg) | ![Formulário com os dados do cliente](docs/checkout.jpg) | ![Código PIX de teste](docs/pix.jpg) | ![Pagamento confirmado](docs/confirmado.jpg) |
+
+Os dados das imagens são fictícios.
+
 ## Tecnologias
 
 | Parte | Tecnologias |
@@ -15,6 +25,7 @@ Projeto de portfólio. O objetivo é demonstrar um fluxo de compra completo, com
 | Banco | PostgreSQL, com SQL direto pela biblioteca `pg` |
 | Pagamento | Simulação local, com adaptador para o sandbox Juntos Se Faz |
 | Testes e documentação | Vitest, Supertest, OpenAPI/Swagger |
+| Execução | Docker Compose, com nginx servindo o site |
 
 ## Arquitetura
 
@@ -50,9 +61,25 @@ frontend/
 
 ## Como executar
 
+### Com Docker
+
+Com o Docker aberto, na raiz do projeto:
+
+```bash
+docker compose up --build
+```
+
+A loja abre em http://localhost:8080. Não é preciso criar `.env` nem instalar Node.js ou PostgreSQL.
+
+O Compose sobe três contêineres: o banco, a API, que cria as tabelas e os planos ao iniciar, e o nginx, que entrega o site e repassa `/api`. Só a porta da loja é aberta, e apenas para o próprio computador. Se a 8080 estiver ocupada, crie um `.env` na raiz com `WEB_PORT=8090`, por exemplo.
+
+Para desligar, use `docker compose down`. Os dados continuam guardados; `docker compose down -v` apaga tudo. A senha do banco no `docker-compose.yml` serve só para uso local.
+
+### Sem Docker
+
 Você precisa de Node.js 22 ou mais recente e de um PostgreSQL em execução (desenvolvido com a versão 18).
 
-### 1. Backend
+#### 1. Backend
 
 ```bash
 cd backend
@@ -69,7 +96,7 @@ npm run dev        # http://localhost:3333
 
 O usuário do PostgreSQL precisa poder criar bancos. Caso não possa, crie `salesfit_loja` antes. O `db:setup` pode ser repetido: só aplica o que ainda falta.
 
-### 2. Frontend
+#### 2. Frontend
 
 Em outro terminal:
 
@@ -92,7 +119,7 @@ No Windows com Node 24.15.0, o processo de testes às vezes fecha com o código 
 
 ## Variáveis de ambiente
 
-Ficam em `backend/.env`, que não vai para o Git.
+Sem Docker, ficam em `backend/.env`, que não vai para o Git. Com Docker, os valores estão no `docker-compose.yml`.
 
 | Variável | Uso |
 | --- | --- |
@@ -164,7 +191,7 @@ O adaptador do sandbox está em [`juntosSeFazGateway.ts`](backend/src/payments/j
 
 ## API
 
-Com o backend em execução, a documentação interativa fica em http://localhost:3333/api/docs e a especificação em `/api/openapi.json`.
+Com o projeto em execução, a documentação interativa fica em http://localhost:3333/api/docs (com Docker, http://localhost:8080/api/docs) e a especificação em `/api/openapi.json`.
 
 | Método | Rota | Função |
 | --- | --- | --- |
@@ -225,6 +252,6 @@ Resposta `400 Bad Request`:
 
 - **Ferramentas:** Claude Code (Anthropic) e o gerador de imagens do Figma.
 - **Etapas:** planejamento, leitura da documentação dos gateways, implementação, testes e documentação.
-- **Trechos:** o código do backend, do frontend e dos testes, assim como este README, foi escrito com a IA. Escolhi o gateway, a consulta periódica do estado e a idempotência a partir das alternativas comparadas com ela, e defini as regras de compra única por plano ativo e de proteção do preço, e pedi a renovação do plano.
+- **Trechos:** o código do backend, do frontend e dos testes, assim como este README, foi escrito com a IA. Escolhi o gateway, a consulta periódica do estado e a idempotência a partir das alternativas comparadas com ela, e defini as regras de compra única por plano ativo e de proteção do preço, e pedi a renovação do plano e a execução com Docker.
 - **Imagens:** os três halteres 3D foram gerados por IA no Figma, a partir de uma descrição.
 - **Validação:** testes automatizados de API, regras de negócio, concorrência, falhas do gateway e formulário, além do fluxo completo no navegador, em tamanho de computador e celular.
