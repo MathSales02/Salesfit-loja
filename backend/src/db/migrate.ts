@@ -1,0 +1,25 @@
+import { readdir, readFile } from 'node:fs/promises';
+import type { Pool } from 'pg';
+import { withTransaction } from './transaction.js';
+
+const migrationsDir = new URL('../../migrations/', import.meta.url);
+
+/** Aplica, em ordem, os arquivos .sql que ainda não rodaram neste banco. */
+export async function migrate(pool: Pool): Promise<string[]> {
+  await pool.query('CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)');
+
+  const { rows } = await pool.query<{ name: string }>('SELECT name FROM schema_migrations');
+  const applied = new Set(rows.map((row) => row.name));
+  const files = (await readdir(migrationsDir)).filter((file) => file.endsWith('.sql')).sort();
+  const pending = files.filter((file) => !applied.has(file));
+
+  for (const file of pending) {
+    const sql = await readFile(new URL(file, migrationsDir), 'utf8');
+    await withTransaction(pool, async (client) => {
+      await client.query(sql);
+      await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
+    });
+  }
+
+  return pending;
+}
