@@ -7,7 +7,8 @@ export function Layout() {
         Projeto de demonstração. Pagamentos em ambiente de testes: nenhum valor é cobrado.
       </p>
       <header className="mx-auto w-full max-w-5xl px-5 py-5">
-        <Link to="/" className="text-2xl font-black tracking-tight">
+        <Link to="/" className="inline-flex items-center gap-3 text-xl font-bold tracking-tight">
+          <img src="/icon.svg" alt="" className="size-10" />
           SalesFit
         </Link>
       </header>

@@ -77,7 +77,7 @@ function CheckoutForm({ plan }: { plan: Plan }) {
               disabled={submitting}
               aria-invalid={Boolean(errors[name])}
               aria-describedby={errors[name] ? `${name}-error` : undefined}
-              className="min-h-12 w-full rounded-md border border-ink/50 px-4 text-lg aria-invalid:border-2 aria-invalid:border-bad disabled:bg-mist"
+              className="min-h-12 w-full rounded-2xl border border-muted/70 bg-white px-4 text-lg aria-invalid:border-2 aria-invalid:border-bad disabled:bg-mist"
               {...input}
             />
             {errors[name] && (
@@ -97,7 +97,7 @@ function CheckoutForm({ plan }: { plan: Plan }) {
         </Button>
       </form>
 
-      <aside className="order-1 self-start rounded-lg bg-mist p-6 md:order-2">
+      <aside className="order-1 self-start rounded-3xl bg-white p-6 shadow-card md:order-2">
         <h2 className="text-xl">Plano {plan.name}</h2>
         <p className="mt-1 text-muted">Acompanhamento por {formatMonths(plan.durationMonths)}</p>
         <p className="mt-6 text-3xl font-extrabold tabular-nums">{formatCents(plan.priceCents)}</p>

@@ -1,11 +1,11 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 const base =
-  'inline-flex min-h-12 items-center justify-center rounded-md px-5 py-3 text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60';
 
 export const buttonStyles = {
-  primary: `${base} bg-ember text-white hover:bg-ember-dark`,
-  secondary: `${base} border border-ink/40 bg-white text-ink hover:bg-mist`,
+  primary: `${base} bg-brand text-white hover:bg-brand-dark`,
+  secondary: `${base} border border-line bg-white text-ink hover:bg-mist`,
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {

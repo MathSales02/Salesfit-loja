@@ -3,29 +3,36 @@
 
 @theme {
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
-  --color-ink: #13262b;
-  --color-muted: #4d6066;
-  --color-mist: #eaf0f1;
-  --color-line: #c3d0d3;
-  --color-ember: #b93f0a;
-  --color-ember-dark: #963206;
-  --color-ember-soft: #ff8a4c;
+  --color-ink: #0b2233;
+  --color-muted: #4a6274;
+  --color-page: #f5fafe;
+  --color-mist: #e6f3fc;
+  --color-line: #cfe0ec;
+  --color-brand: #0369a1;
+  --color-brand-dark: #075985;
+  --color-brand-bright: #38bdf8;
   --color-ok: #17633f;
   --color-bad: #a3222b;
+  --shadow-card: 0 1px 2px rgb(11 34 51 / 0.05), 0 12px 32px -12px rgb(11 34 51 / 0.14);
 }
 
 @layer base {
   body {
-    @apply bg-white font-sans text-ink antialiased;
+    @apply bg-page font-sans text-ink antialiased;
   }
   h1,
   h2 {
-    @apply font-extrabold tracking-tight text-balance;
+    @apply font-bold tracking-tight text-balance;
   }
   :focus-visible {
-    outline: 3px solid var(--color-ember);
+    outline: 3px solid var(--color-brand);
     outline-offset: 3px;
   }
+}
+
+/* Com a tela de detalhes aberta, a página de trás não rola. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

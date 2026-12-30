@@ -3,7 +3,7 @@ import { Button } from './Button';
 export function Loading({ label }: { label: string }) {
   return (
     <p role="status" className="flex items-center gap-3 py-16 text-muted">
-      <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-line border-t-ember" />
+      <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-line border-t-brand" />
       {label}
     </p>
   );
@@ -22,7 +22,7 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
 
 export function Alert({ children }: { children: string }) {
   return (
-    <p role="alert" className="border-l-4 border-bad bg-bad/5 px-4 py-3 text-bad">
+    <p role="alert" className="rounded-2xl bg-bad/5 px-4 py-3 text-bad">
       {children}
     </p>
   );
