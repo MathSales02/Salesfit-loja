@@ -1,8 +1,8 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/archivo';
+@import '@fontsource-variable/noto-sans';
 
 @theme {
-  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-sans: 'Noto Sans Variable', system-ui, sans-serif;
   --color-ink: #0b2233;
   --color-muted: #4a6274;
   --color-page: #f5fafe;
