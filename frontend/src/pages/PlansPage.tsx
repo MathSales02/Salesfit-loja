@@ -1,49 +1,23 @@
 import { useState } from 'react';
 import { api, type Plan } from '../api/client';
-import { Dumbbell } from '../components/Dumbbell';
-import { Button } from '../components/Button';
 import { LoadError, Loading } from '../components/Feedback';
 import { PlanCard } from '../components/PlanCard';
 import { PlanDialog } from '../components/PlanDialog';
 import { monthlySaving } from '../lib/plans';
 import { useLoad } from '../lib/useLoad';
 
-function SavingBanner({ plan, saving, onOpen }: { plan: Plan; saving: number; onOpen: () => void }) {
-  return (
-    <section className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-surface p-4 md:block md:rounded-[32px] md:p-12">
-      <div className="relative z-10 min-w-0 flex-1 md:max-w-md">
-        <p className="text-lg leading-tight min-[360px]:text-xl font-bold text-balance text-brand md:text-5xl md:leading-tight">Pague {saving}% menos por mês</p>
-        <p className="mt-1 text-sm md:mt-2 md:text-lg">
-          no plano {plan.name}, comparado ao de 1 mês
-        </p>
-      </div>
-      <Button onClick={onOpen} className="relative z-10 shrink-0 px-4! md:mt-6 md:px-6!">
-        Ver plano
-      </Button>
-      <Dumbbell
-        months={plan.durationMonths}
-        className="absolute top-1/2 right-2 hidden w-60 -translate-y-1/2 md:block lg:right-10 lg:w-96"
-      />
-    </section>
-  );
-}
-
 function PlansCatalog({ plans }: { plans: Plan[] }) {
   const [selected, setSelected] = useState<Plan>();
-  const savings = plans.map((plan) => monthlySaving(plan, plans));
-  const bestSaving = Math.max(...savings);
-  const bestPlan = plans[savings.indexOf(bestSaving)];
 
   return (
     <>
-      {bestPlan && bestSaving > 0 && (
-        <SavingBanner plan={bestPlan} saving={bestSaving} onOpen={() => setSelected(bestPlan)} />
-      )}
-      <h1 className="mt-5 text-xl md:mt-14 md:text-3xl">Escolha seu plano</h1>
-      <p className="mb-3 text-sm text-muted md:mt-1 md:mb-5 md:text-base">Consultoria fitness online</p>
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-6">
-        {plans.map((plan, index) => (
-          <PlanCard key={plan.id} plan={plan} saving={savings[index] ?? 0} onOpen={() => setSelected(plan)} />
+      <div className="mt-5 mb-6 text-center md:mt-8 md:mb-8 md:text-left">
+        <h1 className="text-2xl md:text-4xl">Escolha seu plano</h1>
+        <p className="mt-1 text-sm text-muted md:mt-2 md:text-lg">Consultoria fitness com pagamento único.</p>
+      </div>
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+        {plans.map((plan) => (
+          <PlanCard key={plan.id} plan={plan} onOpen={() => setSelected(plan)} />
         ))}
       </ul>
       {selected && (

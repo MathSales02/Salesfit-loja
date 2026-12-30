@@ -4,15 +4,14 @@ import { Dumbbell } from './Dumbbell';
 
 interface Props {
   plan: Plan;
-  saving: number;
   onOpen: () => void;
 }
 
-export function PlanCard({ plan, saving, onOpen }: Props) {
+export function PlanCard({ plan, onOpen }: Props) {
   return (
-    <li className="group relative flex items-center gap-3 rounded-2xl bg-surface p-3 active:bg-raised md:flex-col md:items-stretch md:gap-4 md:rounded-3xl md:p-5">
-      <div className="hidden w-14 shrink-0 items-center justify-center self-stretch rounded-xl bg-raised min-[360px]:flex min-[390px]:w-20 md:h-44 md:w-full md:rounded-2xl">
-        <Dumbbell months={plan.durationMonths} className="w-13 min-[390px]:w-19 md:w-52" />
+    <li className="group relative flex items-center gap-3 rounded-2xl min-[360px]:gap-4 bg-surface p-3 active:bg-raised md:flex-col md:items-stretch md:gap-4 md:rounded-3xl md:p-5">
+      <div className="flex w-16 shrink-0 items-center justify-center self-stretch rounded-xl bg-raised min-[360px]:w-24 min-[390px]:w-28 md:h-52 md:w-full md:rounded-2xl">
+        <Dumbbell months={plan.durationMonths} className="w-15 min-[360px]:w-22 min-[390px]:w-26 md:w-60" />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -27,15 +26,11 @@ export function PlanCard({ plan, saving, onOpen }: Props) {
             {plan.name}
           </button>
         </h2>
-        <p className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-sm text-muted md:text-base">
-          {formatMonths(plan.durationMonths)}
-          {saving > 0 && (
-            <span className="rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold text-brand">
-              {saving}% menos/mês
-            </span>
-          )}
+        <p className="mt-0.5 text-sm text-muted md:text-base">{formatMonths(plan.durationMonths)}</p>
+        <p className="mt-2 text-xl font-bold tabular-nums md:mt-4 md:text-2xl">{formatCents(plan.priceCents)}</p>
+        <p className="text-sm text-muted tabular-nums">
+          {formatCents(plan.priceCents / plan.durationMonths)} por mês
         </p>
-        <p className="mt-1 text-lg font-bold tabular-nums md:mt-5 md:text-xl">{formatCents(plan.priceCents)}</p>
       </div>
       <span
         aria-hidden
