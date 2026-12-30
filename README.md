@@ -2,7 +2,9 @@
 
 Loja de planos de consultoria fitness. A pessoa escolhe um plano, informa seus dados, gera um PIX de teste e acompanha o estado do pagamento.
 
-O objetivo é demonstrar um fluxo de compra completo, com frontend, backend, banco de dados e gateway de pagamento em ambiente de testes. **Nenhum valor é cobrado.**
+Projeto de portfólio. O objetivo é demonstrar um fluxo de compra completo, com frontend, backend, banco de dados e pagamento em ambiente de testes. **Nenhum valor é cobrado.**
+
+> **Pagamento simulado:** o projeto usa uma simulação local, identificada na tela do pedido. A integração com o sandbox Juntos Se Faz está escrita, mas não foi testada com o serviço real. O motivo está em [Por que a simulação](#por-que-a-simulação).
 
 ## Tecnologias
 
@@ -11,7 +13,7 @@ O objetivo é demonstrar um fluxo de compra completo, com frontend, backend, ban
 | Frontend | React, TypeScript, Vite, React Router, Tailwind CSS |
 | Backend | Node.js, TypeScript, Express, Zod |
 | Banco | PostgreSQL, com SQL direto pela biblioteca `pg` |
-| Pagamento | Sandbox Juntos Se Faz |
+| Pagamento | Simulação local, com adaptador para o sandbox Juntos Se Faz |
 | Testes e documentação | Vitest, Supertest, OpenAPI/Swagger |
 
 ## Arquitetura
@@ -58,7 +60,7 @@ npm install
 cp .env.example .env
 ```
 
-Edite o `.env`: informe a senha do PostgreSQL e escolha o gateway (veja [Variáveis de ambiente](#variáveis-de-ambiente)). **Para testar sem token, use `PAYMENT_GATEWAY=mock`.**
+Edite o `.env`: informe a senha do PostgreSQL. O pagamento já vem configurado com a simulação local (`PAYMENT_GATEWAY=mock`), que não exige conta nem token. As outras opções estão em [Variáveis de ambiente](#variáveis-de-ambiente).
 
 ```bash
 npm run db:setup   # cria o banco, as tabelas e os planos
@@ -97,9 +99,9 @@ Ficam em `backend/.env`, que não vai para o Git.
 | `PORT` | Porta da API. Padrão: 3333 |
 | `DATABASE_URL` | Banco da aplicação |
 | `TEST_DATABASE_URL` | Banco dos testes. O nome precisa terminar em `_test`, pois os pedidos são apagados |
-| `PAYMENT_GATEWAY` | `juntossefaz` ou `mock` |
+| `PAYMENT_GATEWAY` | `mock` (simulação local) ou `juntossefaz` |
 | `JUNTOSSEFAZ_API_URL` | Endereço do sandbox |
-| `JUNTOSSEFAZ_TOKEN` | Token do sandbox, obtido em https://www.juntosefaz.com.br/gateway. Obrigatório com `juntossefaz` |
+| `JUNTOSSEFAZ_TOKEN` | Token do sandbox. Obrigatório com `juntossefaz` |
 | `PAYMENT_SIMULATION_ENABLED` | `true` libera aprovar e recusar pela tela. Padrão: `false` |
 
 ## Fluxo de pagamento
@@ -136,9 +138,16 @@ Ficam em `backend/.env`, que não vai para o Git.
 
 O sandbox Juntos Se Faz não guarda os pagamentos: consultar um pagamento devolve sempre `pending`. Por isso o estado oficial fica no banco desta aplicação. A documentação também não descreve o envio de notificações (webhooks) nem assinatura, então a confirmação automática de um banco não é demonstrada. Em produção, ela viria de um webhook com assinatura verificada.
 
-### Simulação local
+### Por que a simulação
 
-`PAYMENT_GATEWAY=mock` usa [`mockGateway.ts`](backend/src/payments/mockGateway.ts), que não acessa a internet. Ela existe para os testes e para avaliar o projeto sem criar conta no gateway. A tela do pedido informa quando ela está ativa.
+Avaliei dois gateways e não usei credenciais de nenhum deles:
+
+- **Juntos Se Faz:** o token do sandbox só é liberado após um pagamento de R$ 8,90, que optei por não fazer.
+- **Pagsmile:** a documentação pede chaves próprias nos testes e indica que o acesso ao painel vem depois do cadastro como parceiro comercial.
+
+Por isso o projeto usa `PAYMENT_GATEWAY=mock`, implementado em [`mockGateway.ts`](backend/src/payments/mockGateway.ts). A simulação não acessa a internet, e a tela do pedido informa que ela está ativa. As regras de negócio, o banco e a API são os mesmos nos dois modos.
+
+O adaptador do sandbox está em [`juntosSeFazGateway.ts`](backend/src/payments/juntosSeFazGateway.ts) e segue a documentação pública. Os testes automatizados dele usam respostas falsas, sem acessar o serviço. Para usá-lo, defina `PAYMENT_GATEWAY=juntossefaz` e informe o `JUNTOSSEFAZ_TOKEN`. **Ele ainda precisa ser testado com um token real.**
 
 ## Segurança
 
