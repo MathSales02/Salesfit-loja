@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, type Plan } from '../api/client';
-import { Barbell } from '../components/Barbell';
+import { Dumbbell } from '../components/Dumbbell';
 import { Button } from '../components/Button';
 import { LoadError, Loading } from '../components/Feedback';
 import { PlanCard } from '../components/PlanCard';
@@ -10,7 +10,7 @@ import { useLoad } from '../lib/useLoad';
 
 function SavingBanner({ plan, saving, onOpen }: { plan: Plan; saving: number; onOpen: () => void }) {
   return (
-    <section className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-linear-to-br from-surface via-surface to-brand/30 p-4 md:block md:rounded-[32px] md:p-12">
+    <section className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-surface p-4 md:block md:rounded-[32px] md:p-12">
       <div className="relative z-10 min-w-0 flex-1 md:max-w-md">
         <p className="text-lg leading-tight min-[360px]:text-xl font-bold text-balance text-brand md:text-5xl md:leading-tight">Pague {saving}% menos por mês</p>
         <p className="mt-1 text-sm md:mt-2 md:text-lg">
@@ -20,9 +20,9 @@ function SavingBanner({ plan, saving, onOpen }: { plan: Plan; saving: number; on
       <Button onClick={onOpen} className="relative z-10 shrink-0 px-4! md:mt-6 md:px-6!">
         Ver plano
       </Button>
-      <Barbell
+      <Dumbbell
         months={plan.durationMonths}
-        className="absolute -right-20 -bottom-3 hidden w-80 -rotate-30 md:block lg:top-1/2 lg:right-8 lg:bottom-auto lg:w-96 lg:-translate-y-1/2 lg:-rotate-12"
+        className="absolute top-1/2 right-2 hidden w-60 -translate-y-1/2 md:block lg:right-10 lg:w-96"
       />
     </section>
   );

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { Plan } from '../api/client';
 import { formatCents, formatMonths } from '../lib/format';
-import { Barbell } from './Barbell';
+import { Dumbbell } from './Dumbbell';
 import { buttonStyles } from './Button';
 
 interface Props {
@@ -52,8 +52,8 @@ export function PlanDialog({ plan, saving, onClose }: Props) {
         </div>
 
         <div className="overflow-y-auto px-6 pb-6">
-          <div className="flex h-32 items-center justify-center rounded-2xl sm:h-48 sm:rounded-3xl bg-linear-to-br from-raised to-brand/25">
-            <Barbell months={plan.durationMonths} className="w-44 sm:w-60" />
+          <div className="flex h-32 items-center justify-center rounded-2xl sm:h-48 sm:rounded-3xl bg-raised">
+            <Dumbbell months={plan.durationMonths} className="w-44 sm:w-64" />
           </div>
 
           <h2 id="plan-title" className="mt-4 text-2xl sm:mt-6">
@@ -87,7 +87,7 @@ export function PlanDialog({ plan, saving, onClose }: Props) {
             ))}
           </ul>
 
-          <p className="mt-5 rounded-2xl bg-linear-to-r from-raised to-brand/15 p-4">
+          <p className="mt-5 rounded-2xl bg-raised p-4">
             Pagamento único por PIX, sem renovação automática. Você pode renovar nos últimos 7 dias do plano.
           </p>
         </div>

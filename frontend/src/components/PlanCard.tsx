@@ -1,6 +1,6 @@
 import type { Plan } from '../api/client';
 import { formatCents, formatMonths } from '../lib/format';
-import { Barbell } from './Barbell';
+import { Dumbbell } from './Dumbbell';
 
 interface Props {
   plan: Plan;
@@ -12,7 +12,7 @@ export function PlanCard({ plan, saving, onOpen }: Props) {
   return (
     <li className="group relative flex items-center gap-3 rounded-2xl bg-surface p-3 active:bg-raised md:flex-col md:items-stretch md:gap-4 md:rounded-3xl md:p-5">
       <div className="hidden w-14 shrink-0 items-center justify-center self-stretch rounded-xl bg-raised min-[360px]:flex min-[390px]:w-20 md:h-44 md:w-full md:rounded-2xl">
-        <Barbell months={plan.durationMonths} className="w-13 min-[390px]:w-18 md:w-48" />
+        <Dumbbell months={plan.durationMonths} className="w-13 min-[390px]:w-19 md:w-52" />
       </div>
 
       <div className="min-w-0 flex-1">

@@ -214,7 +214,8 @@ Resposta `400 Bad Request`:
 
 ## Uso de inteligência artificial
 
-- **Ferramenta:** Claude Code (Anthropic).
+- **Ferramentas:** Claude Code (Anthropic) e o gerador de imagens do Figma.
 - **Etapas:** planejamento, leitura da documentação dos gateways, implementação, testes e documentação.
 - **Trechos:** o código do backend, do frontend e dos testes, assim como este README, foi escrito com a IA. Escolhi o gateway, a consulta periódica do estado e a idempotência a partir das alternativas comparadas com ela, e defini as regras de compra única por plano ativo e de proteção do preço, e pedi a renovação do plano.
+- **Imagens:** os três halteres 3D foram gerados por IA no Figma, a partir de uma descrição.
 - **Validação:** testes automatizados de API, regras de negócio, concorrência, falhas do gateway e formulário, além do fluxo completo no navegador, em tamanho de computador e celular.
