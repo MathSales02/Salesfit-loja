@@ -1,0 +1,210 @@
+# SalesFit
+
+Loja de planos de consultoria fitness. A pessoa escolhe um plano, informa seus dados, gera um PIX de teste e acompanha o estado do pagamento.
+
+O objetivo é demonstrar um fluxo de compra completo, com frontend, backend, banco de dados e gateway de pagamento em ambiente de testes. **Nenhum valor é cobrado.**
+
+## Tecnologias
+
+| Parte | Tecnologias |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, React Router, Tailwind CSS |
+| Backend | Node.js, TypeScript, Express, Zod |
+| Banco | PostgreSQL, com SQL direto pela biblioteca `pg` |
+| Pagamento | Sandbox Juntos Se Faz |
+| Testes e documentação | Vitest, Supertest, OpenAPI/Swagger |
+
+## Arquitetura
+
+```text
+Navegador (React)
+      │  /api
+      ▼
+Rotas ──► Services ──► Repositories ──► PostgreSQL
+              │
+              └──► PaymentGateway ──► Juntos Se Faz ou simulação local
+```
+
+- **Rotas** recebem a requisição, validam os dados e definem o código HTTP.
+- **Services** guardam as regras de negócio.
+- **Repositories** concentram o SQL.
+- **PaymentGateway** é a interface que isola o fornecedor de pagamento.
+
+```text
+backend/
+  migrations/     tabelas e planos iniciais
+  src/plans/      planos
+  src/orders/     pedidos
+  src/payments/   pagamentos e adaptadores de gateway
+  src/docs/       especificação OpenAPI
+  tests/
+frontend/
+  src/api/        cliente da API
+  src/pages/      planos, checkout e pedido
+  src/components/
+  src/lib/        validação, formatação e hooks
+  tests/
+```
+
+## Como executar
+
+Você precisa de Node.js 22 ou mais recente e de um PostgreSQL em execução (desenvolvido com a versão 18).
+
+### 1. Backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Edite o `.env`: informe a senha do PostgreSQL e escolha o gateway (veja [Variáveis de ambiente](#variáveis-de-ambiente)). **Para testar sem token, use `PAYMENT_GATEWAY=mock`.**
+
+```bash
+npm run db:setup   # cria o banco, as tabelas e os planos
+npm run dev        # http://localhost:3333
+```
+
+O usuário do PostgreSQL precisa poder criar bancos. Caso não possa, crie `salesfit_loja` antes. O `db:setup` pode ser repetido: só aplica o que ainda falta.
+
+### 2. Frontend
+
+Em outro terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+```
+
+### Testes
+
+```bash
+cd backend && npm test    # usa o banco de TEST_DATABASE_URL e o cria se preciso
+cd frontend && npm test
+```
+
+Os testes não acessam o gateway real.
+
+No Windows com Node 24.15.0, o processo de testes às vezes fecha com o código `3221226505`. É uma queda do próprio Node, que não ocorreu nas versões 24.24.0 e 22.24.0. Se acontecer, atualize o Node.
+
+## Variáveis de ambiente
+
+Ficam em `backend/.env`, que não vai para o Git.
+
+| Variável | Uso |
+| --- | --- |
+| `PORT` | Porta da API. Padrão: 3333 |
+| `DATABASE_URL` | Banco da aplicação |
+| `TEST_DATABASE_URL` | Banco dos testes. O nome precisa terminar em `_test`, pois os pedidos são apagados |
+| `PAYMENT_GATEWAY` | `juntossefaz` ou `mock` |
+| `JUNTOSSEFAZ_API_URL` | Endereço do sandbox |
+| `JUNTOSSEFAZ_TOKEN` | Token do sandbox, obtido em https://www.juntosefaz.com.br/gateway. Obrigatório com `juntossefaz` |
+| `PAYMENT_SIMULATION_ENABLED` | `true` libera aprovar e recusar pela tela. Padrão: `false` |
+
+## Fluxo de pagamento
+
+1. O frontend cria o pedido. O backend busca o preço no banco e ignora qualquer valor enviado pelo navegador.
+2. O backend pede o PIX ao gateway e salva a transação.
+3. A tela do pedido consulta a API a cada 3 segundos enquanto o pagamento estiver pendente.
+4. No ambiente de testes, os botões "Aprovar" e "Recusar" fazem o papel do banco. O backend repassa a ação ao gateway e só muda o estado se ele confirmar.
+
+| Pagamento | Pedido | O que pode acontecer depois |
+| --- | --- | --- |
+| `pending` | `pending` | aprovar, recusar ou cancelar |
+| `approved` | `paid` | nada, estado final |
+| `declined` | `failed` | gerar um novo PIX |
+| `cancelled` | `cancelled` | nada, estado final |
+
+### Regras de negócio
+
+**Um CPF não paga duas vezes o mesmo plano.**
+
+- Depois da compra, um novo pedido do mesmo plano é recusado com `409 PLAN_ALREADY_PURCHASED`, mesmo com outro nome ou e-mail.
+- Comprar outro plano é permitido, assim como tentar de novo após recusa ou cancelamento.
+- Se houver dois pedidos abertos em abas diferentes, só um pode ser pago. O backend trava os pedidos do mesmo CPF e plano durante a operação, e um índice único no banco é a última barreira.
+
+**O valor nunca vem do navegador.** O frontend envia apenas o código do plano. Alterar o preço na tela ou na requisição não muda a cobrança, e um PIX que o gateway registre com valor diferente do pedido é recusado.
+
+### Limitações do sandbox
+
+O sandbox Juntos Se Faz não guarda os pagamentos: consultar um pagamento devolve sempre `pending`. Por isso o estado oficial fica no banco desta aplicação. A documentação também não descreve o envio de notificações (webhooks) nem assinatura, então a confirmação automática de um banco não é demonstrada. Em produção, ela viria de um webhook com assinatura verificada.
+
+### Simulação local
+
+`PAYMENT_GATEWAY=mock` usa [`mockGateway.ts`](backend/src/payments/mockGateway.ts), que não acessa a internet. Ela existe para os testes e para avaliar o projeto sem criar conta no gateway. A tela do pedido informa quando ela está ativa.
+
+## Segurança
+
+- O token do gateway só existe no backend.
+- Os dados são validados no servidor, e todo SQL usa parâmetros.
+- A rota que aprova pagamentos não é registrada quando a simulação está desligada.
+- Pedido pago ou cancelado não muda de estado.
+- Nome, e-mail e CPF não são devolvidos pela API nem enviados ao gateway.
+- Erros internos ficam no log, sem detalhes na resposta.
+
+**Idempotência:** o cabeçalho `Idempotency-Key` evita pedidos repetidos. Ao gerar o PIX, o pedido é travado no banco e um índice único impede dois pagamentos pendentes para o mesmo pedido.
+
+**Antes de ir para produção:** não há login. Quem tem o código do pedido (um UUID aleatório) consegue consultá-lo e cancelá-lo, e quem informa um CPF descobre se ele já comprou aquele plano. Também faltariam limite de requisições e criptografia do CPF.
+
+## API
+
+Com o backend em execução, a documentação interativa fica em http://localhost:3333/api/docs e a especificação em `/api/openapi.json`.
+
+| Método | Rota | Função |
+| --- | --- | --- |
+| GET | `/api/health` | Indica se a API está no ar |
+| GET | `/api/config` | Gateway em uso e estado da simulação |
+| GET | `/api/plans` | Lista os planos |
+| GET | `/api/plans/:id` | Consulta um plano |
+| POST | `/api/orders` | Cria um pedido |
+| GET | `/api/orders/:id` | Consulta pedido e pagamento |
+| POST | `/api/orders/:id/payments` | Gera o PIX |
+| POST | `/api/orders/:id/payments/cancel` | Cancela |
+| POST | `/api/orders/:id/payments/simulate` | Aprova ou recusa (só em testes) |
+
+Criar um pedido:
+
+```http
+POST /api/orders
+Content-Type: application/json
+Idempotency-Key: 7b0c1f0e-52a4-4a55-9d0b-1f0f6a1c2d3e
+
+{
+  "planId": "evolucao",
+  "customer": { "name": "Ana Teste", "email": "ana@example.com", "cpf": "529.982.247-25" }
+}
+```
+
+Resposta `201 Created`:
+
+```json
+{
+  "id": "17af831a-5531-4b59-85ed-607f95328816",
+  "planId": "evolucao",
+  "planName": "Evolução",
+  "amountCents": 24900,
+  "status": "pending",
+  "createdAt": "2026-12-30T09:17:00.000Z",
+  "payment": null
+}
+```
+
+Resposta `400 Bad Request`:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Verifique os dados enviados.",
+    "fields": [{ "field": "customer.cpf", "message": "CPF inválido." }]
+  }
+}
+```
+
+## Uso de inteligência artificial
+
+- **Ferramenta:** Claude Code (Anthropic).
+- **Etapas:** planejamento, leitura da documentação dos gateways, implementação, testes e documentação.
+- **Trechos:** o código do backend, do frontend e dos testes, assim como este README, foi escrito com a IA. Escolhi o gateway, a consulta periódica do estado e a idempotência a partir das alternativas comparadas com ela, e defini as regras de compra única por plano e de proteção do preço.
+- **Validação:** testes automatizados de API, regras de negócio, concorrência, falhas do gateway e formulário, além do fluxo completo no navegador, em tamanho de computador e celular.
