@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo';
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-ink: #13262b;
+  --color-muted: #4d6066;
+  --color-mist: #eaf0f1;
+  --color-line: #c3d0d3;
+  --color-ember: #b93f0a;
+  --color-ember-dark: #963206;
+  --color-ember-soft: #ff8a4c;
+  --color-ok: #17633f;
+  --color-bad: #a3222b;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-extrabold tracking-tight text-balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ember);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
