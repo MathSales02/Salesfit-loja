@@ -3,9 +3,10 @@ import { Link, useParams } from 'react-router';
 import { api, ApiError, type Order } from '../api/client';
 import { Button, buttonStyles } from '../components/Button';
 import { Alert, LoadError, Loading } from '../components/Feedback';
-import { formatCents } from '../lib/format';
+import { formatCents, formatDate } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 import { useOrder } from '../lib/useOrder';
+import type { RenewalState } from './CheckoutPage';
 
 type View = Order['status'] | 'unstarted';
 
@@ -22,7 +23,7 @@ const views: Record<View, { title: string; text: string; tone: string }> = {
   },
   paid: {
     title: 'Pagamento confirmado',
-    text: 'Seu plano está ativo. Agora é só começar.',
+    text: 'Guarde o endereço desta página: é por ela que você renova o plano.',
     tone: 'border-ok',
   },
   failed: {
@@ -114,6 +115,14 @@ export function OrderPage() {
         <dd className="font-bold">{order.planName}</dd>
         <dt className="text-muted">Valor</dt>
         <dd className="font-bold tabular-nums">{formatCents(order.amountCents)}</dd>
+        {order.startsAt && order.expiresAt && (
+          <>
+            <dt className="text-muted">Período</dt>
+            <dd className="font-bold">
+              {formatDate(order.startsAt)} a {formatDate(order.expiresAt)}
+            </dd>
+          </>
+        )}
         <dt className="text-muted">Pedido</dt>
         <dd className="break-all">{order.id}</dd>
       </dl>
@@ -166,10 +175,25 @@ export function OrderPage() {
         </Button>
       )}
 
+      {order.renewableFrom && !order.canRenew && new Date(order.renewableFrom) > new Date() && (
+        <p>Você poderá renovar este plano a partir de {formatDate(order.renewableFrom)}.</p>
+      )}
+
       {(view === 'paid' || view === 'cancelled') && (
-        <Link to="/" className={buttonStyles.secondary}>
-          Ver os planos
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          {order.canRenew && order.expiresAt && (
+            <Link
+              to={`/checkout/${order.planId}`}
+              state={{ currentPlanEndsAt: order.expiresAt } satisfies RenewalState}
+              className={buttonStyles.primary}
+            >
+              Renovar plano
+            </Link>
+          )}
+          <Link to="/" className={buttonStyles.secondary}>
+            Ver os planos
+          </Link>
+        </div>
       )}
     </div>
   );

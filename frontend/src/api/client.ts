@@ -14,6 +14,10 @@ export interface Order {
   amountCents: number;
   status: 'pending' | 'paid' | 'cancelled' | 'failed';
   createdAt: string;
+  startsAt: string | null;
+  expiresAt: string | null;
+  renewableFrom: string | null;
+  canRenew: boolean;
   payment: { status: string; pixCode: string } | null;
 }
 

@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { api, ApiError, type Customer, type Plan } from '../api/client';
 import { Button } from '../components/Button';
 import { Alert, LoadError, Loading } from '../components/Feedback';
 import { validateCustomer, maskCpf, type CustomerErrors } from '../lib/customer';
-import { formatCents, formatMonths } from '../lib/format';
+import { formatCents, formatDate, formatMonths } from '../lib/format';
 import { useLoad } from '../lib/useLoad';
 
 const fields = [
@@ -13,7 +13,18 @@ const fields = [
   { name: 'cpf', label: 'CPF', type: 'text', autoComplete: 'off', inputMode: 'numeric' },
 ] as const;
 
-function CheckoutForm({ plan }: { plan: Plan }) {
+/** Vem do botão "Renovar plano". Só muda os textos: quem decide se pode renovar é o backend. */
+export interface RenewalState {
+  currentPlanEndsAt: string;
+}
+
+function renewalText({ currentPlanEndsAt }: RenewalState) {
+  return new Date(currentPlanEndsAt) > new Date()
+    ? `O novo período começa em ${formatDate(currentPlanEndsAt)}, quando o atual termina.`
+    : 'O novo período começa assim que o pagamento for confirmado.';
+}
+
+function CheckoutForm({ plan, renewal }: { plan: Plan; renewal: RenewalState | null }) {
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement>(null);
   // Mesma chave enquanto os dados não mudarem: reenviar não cria outro pedido.
@@ -89,7 +100,7 @@ function CheckoutForm({ plan }: { plan: Plan }) {
         ))}
         <p className="text-muted">
           Este é um ambiente de testes: use dados fictícios. Os CPFs 529.982.247-25 e
-          111.444.777-35 funcionam, e cada um pode comprar cada plano uma vez.
+          111.444.777-35 funcionam.
         </p>
         {formError && <Alert>{formError}</Alert>}
         <Button type="submit" disabled={submitting} className="w-full">
@@ -100,6 +111,7 @@ function CheckoutForm({ plan }: { plan: Plan }) {
       <aside className="order-1 self-start rounded-3xl bg-white p-6 shadow-card md:order-2">
         <h2 className="text-xl">Plano {plan.name}</h2>
         <p className="mt-1 text-muted">Acompanhamento por {formatMonths(plan.durationMonths)}</p>
+        {renewal && <p className="mt-4 rounded-2xl bg-mist p-4">{renewalText(renewal)}</p>}
         <p className="mt-6 text-3xl font-extrabold tabular-nums">{formatCents(plan.priceCents)}</p>
         <Link to="/" className="mt-4 inline-block py-2 underline underline-offset-4">
           Trocar de plano
@@ -111,12 +123,13 @@ function CheckoutForm({ plan }: { plan: Plan }) {
 
 export function CheckoutPage() {
   const { planId = '' } = useParams();
+  const renewal = useLocation().state as RenewalState | null;
   const { data: plan, error, retry } = useLoad(useCallback(() => api.plan(planId), [planId]));
 
   return (
     <>
       <title>Checkout | SalesFit</title>
-      <h1 className="pt-6 pb-8 text-4xl">Seus dados</h1>
+      <h1 className="pt-6 pb-8 text-4xl">{renewal ? 'Renovar plano' : 'Seus dados'}</h1>
       {error?.status === 404 && (
         <p className="text-lg">
           Este plano não está disponível.{' '}
@@ -127,7 +140,7 @@ export function CheckoutPage() {
       )}
       {error && error.status !== 404 && <LoadError message={error.message} onRetry={retry} />}
       {!plan && !error && <Loading label="Carregando plano" />}
-      {plan && <CheckoutForm key={plan.id} plan={plan} />}
+      {plan && <CheckoutForm key={plan.id} plan={plan} renewal={renewal} />}
     </>
   );
 }

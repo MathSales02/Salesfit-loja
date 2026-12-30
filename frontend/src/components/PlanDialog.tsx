@@ -74,7 +74,7 @@ export function PlanDialog({ plan, saving, onClose }: Props) {
           </div>
 
           <p className="mt-5 rounded-2xl bg-linear-to-r from-mist to-brand-bright/25 p-4">
-            Pagamento único por PIX, sem renovação automática. Cada CPF pode contratar este plano uma vez.
+            Pagamento único por PIX, sem renovação automática. Você pode renovar nos últimos 7 dias do plano.
           </p>
 
           <h3 className="mt-6 text-lg font-semibold">

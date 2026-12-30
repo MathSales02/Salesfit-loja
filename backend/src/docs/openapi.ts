@@ -48,7 +48,8 @@ export const openapi = {
       post: {
         tags: ['Pedidos'],
         summary: 'Cria um pedido',
-        description: 'O valor vem do plano salvo no banco; preço enviado na requisição é ignorado.',
+        description:
+          'O valor vem do plano salvo no banco; preço enviado na requisição é ignorado. Também é a rota de renovação: basta criar outro pedido do mesmo plano nos últimos 7 dias ou depois do vencimento.',
         parameters: [
           {
             name: 'Idempotency-Key',
@@ -63,7 +64,7 @@ export const openapi = {
           200: orderResponse('Requisição repetida: pedido já existente'),
           400: error('Dados inválidos'),
           404: error('Plano não encontrado'),
-          409: error('CPF já comprou este plano, ou chave já usada com outros dados'),
+          409: error('CPF com este plano ativo, ou chave já usada com outros dados'),
         },
       },
     },
@@ -88,7 +89,7 @@ export const openapi = {
           201: orderResponse('PIX gerado'),
           200: orderResponse('Já havia um PIX pendente'),
           404: error('Pedido não encontrado'),
-          409: error('Pedido já pago ou cancelado, ou CPF já comprou este plano'),
+          409: error('Pedido já pago ou cancelado, ou CPF com este plano ativo'),
           502: error('Falha no gateway'),
         },
       },
@@ -124,7 +125,7 @@ export const openapi = {
           200: orderResponse('Estado atualizado'),
           400: error('Resultado inválido'),
           404: error('Pedido não encontrado ou simulação desligada'),
-          409: error('Sem pagamento pendente, ou CPF já comprou este plano'),
+          409: error('Sem pagamento pendente, ou CPF com este plano ativo'),
           502: error('Falha no gateway'),
         },
       },
@@ -175,6 +176,10 @@ export const openapi = {
           amountCents: { type: 'integer', example: 24900 },
           status: { type: 'string', enum: ['pending', 'paid', 'cancelled', 'failed'] },
           createdAt: { type: 'string', format: 'date-time' },
+          startsAt: { type: 'string', format: 'date-time', nullable: true },
+          expiresAt: { type: 'string', format: 'date-time', nullable: true },
+          renewableFrom: { type: 'string', format: 'date-time', nullable: true },
+          canRenew: { type: 'boolean', description: 'Se o plano deste pedido já pode ser renovado' },
           payment: {
             type: 'object',
             nullable: true,

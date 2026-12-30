@@ -1,16 +1,9 @@
 import type { Pool } from 'pg';
 import { withTransaction } from '../db/transaction.js';
 import { HttpError } from '../http/errors.js';
-import { planAlreadyPurchased } from '../orders/orders.errors.js';
-import type { OrderStatus } from '../orders/orders.repository.js';
+import { planStillActive } from '../orders/renewal.js';
 import type { PaymentGateway, PaymentResult } from './gateway.js';
 import * as payments from './payments.repository.js';
-
-const orderStatusFor: Record<PaymentResult, OrderStatus> = {
-  approved: 'paid',
-  declined: 'failed',
-  cancelled: 'cancelled',
-};
 
 export function createPaymentsService(pool: Pool, gateway: PaymentGateway) {
   return {
@@ -25,7 +18,7 @@ export function createPaymentsService(pool: Pool, gateway: PaymentGateway) {
         if (order.status === 'cancelled') {
           throw new HttpError(409, 'ORDER_CANCELLED', 'Este pedido foi cancelado. Faça um novo pedido.');
         }
-        if (order.alreadyPurchased) throw planAlreadyPurchased();
+        if (order.planStillActive) throw planStillActive();
         if (await payments.findPendingPayment(client, orderId)) return { created: false };
 
         const pix = await gateway.createPix({ amountCents: order.amountCents, reference: orderId });
@@ -49,7 +42,7 @@ export function createPaymentsService(pool: Pool, gateway: PaymentGateway) {
         if (!order) throw new HttpError(404, 'ORDER_NOT_FOUND', 'Pedido não encontrado.');
 
         // Dois pedidos podem ter sido abertos em abas diferentes: só um deles pode ser pago.
-        if (result === 'approved' && order.alreadyPurchased) throw planAlreadyPurchased();
+        if (result === 'approved' && order.planStillActive) throw planStillActive();
 
         const payment = await payments.findPendingPayment(client, orderId);
         if (!payment) {
@@ -61,7 +54,8 @@ export function createPaymentsService(pool: Pool, gateway: PaymentGateway) {
 
         await gateway.settle(payment.gatewayPaymentId, result);
         await payments.updatePaymentStatus(client, payment.id, result);
-        await payments.updateOrderStatus(client, orderId, orderStatusFor[result]);
+        if (result === 'approved') await payments.activateOrder(client, orderId);
+        else await payments.updateOrderStatus(client, orderId, result === 'declined' ? 'failed' : 'cancelled');
       });
     },
   };

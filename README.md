@@ -118,11 +118,17 @@ Ficam em `backend/.env`, que não vai para o Git.
 
 ### Regras de negócio
 
-**Um CPF não paga duas vezes o mesmo plano.**
+**Um CPF não paga duas vezes o plano que está ativo.**
 
-- Depois da compra, um novo pedido do mesmo plano é recusado com `409 PLAN_ALREADY_PURCHASED`, mesmo com outro nome ou e-mail.
+- Com o plano ativo, um novo pedido do mesmo plano é recusado com `409 PLAN_STILL_ACTIVE`, mesmo com outro nome ou e-mail.
 - Comprar outro plano é permitido, assim como tentar de novo após recusa ou cancelamento.
-- Se houver dois pedidos abertos em abas diferentes, só um pode ser pago. O backend trava os pedidos do mesmo CPF e plano durante a operação, e um índice único no banco é a última barreira.
+- Se houver dois pedidos abertos em abas diferentes, só um pode ser pago. O backend trava os pedidos do mesmo CPF e plano durante a operação, e uma restrição no banco, que recusa períodos sobrepostos, é a última barreira.
+
+**O plano pode ser renovado nos últimos 7 dias ou depois do vencimento.**
+
+- O pagamento define o início e o fim do período, conforme a duração do plano.
+- Quem renova antes do fim não perde dias: o novo período começa quando o atual termina. Quem renova depois do vencimento começa na data do pagamento.
+- A renovação é um novo pedido, pelo mesmo checkout e pela mesma rota, com o preço atual do plano. Não há cobrança automática.
 
 **O valor nunca vem do navegador.** O frontend envia apenas o código do plano. Alterar o preço na tela ou na requisição não muda a cobrança, e um PIX que o gateway registre com valor diferente do pedido é recusado.
 
@@ -145,7 +151,7 @@ O sandbox Juntos Se Faz não guarda os pagamentos: consultar um pagamento devolv
 
 **Idempotência:** o cabeçalho `Idempotency-Key` evita pedidos repetidos. Ao gerar o PIX, o pedido é travado no banco e um índice único impede dois pagamentos pendentes para o mesmo pedido.
 
-**Antes de ir para produção:** não há login. Quem tem o código do pedido (um UUID aleatório) consegue consultá-lo e cancelá-lo, e quem informa um CPF descobre se ele já comprou aquele plano. Também faltariam limite de requisições e criptografia do CPF.
+**Antes de ir para produção:** não há login. Quem tem o código do pedido (um UUID aleatório) consegue consultá-lo e cancelá-lo, e quem informa um CPF descobre se ele tem aquele plano ativo. Também faltariam limite de requisições e criptografia do CPF.
 
 ## API
 
@@ -157,7 +163,7 @@ Com o backend em execução, a documentação interativa fica em http://localhos
 | GET | `/api/config` | Gateway em uso e estado da simulação |
 | GET | `/api/plans` | Lista os planos |
 | GET | `/api/plans/:id` | Consulta um plano |
-| POST | `/api/orders` | Cria um pedido |
+| POST | `/api/orders` | Cria um pedido, inclusive de renovação |
 | GET | `/api/orders/:id` | Consulta pedido e pagamento |
 | POST | `/api/orders/:id/payments` | Gera o PIX |
 | POST | `/api/orders/:id/payments/cancel` | Cancela |
@@ -186,6 +192,10 @@ Resposta `201 Created`:
   "amountCents": 24900,
   "status": "pending",
   "createdAt": "2026-12-30T09:17:00.000Z",
+  "startsAt": null,
+  "expiresAt": null,
+  "renewableFrom": null,
+  "canRenew": false,
   "payment": null
 }
 ```
@@ -206,5 +216,5 @@ Resposta `400 Bad Request`:
 
 - **Ferramenta:** Claude Code (Anthropic).
 - **Etapas:** planejamento, leitura da documentação dos gateways, implementação, testes e documentação.
-- **Trechos:** o código do backend, do frontend e dos testes, assim como este README, foi escrito com a IA. Escolhi o gateway, a consulta periódica do estado e a idempotência a partir das alternativas comparadas com ela, e defini as regras de compra única por plano e de proteção do preço.
+- **Trechos:** o código do backend, do frontend e dos testes, assim como este README, foi escrito com a IA. Escolhi o gateway, a consulta periódica do estado e a idempotência a partir das alternativas comparadas com ela, e defini as regras de compra única por plano ativo e de proteção do preço, e pedi a renovação do plano.
 - **Validação:** testes automatizados de API, regras de negócio, concorrência, falhas do gateway e formulário, além do fluxo completo no navegador, em tamanho de computador e celular.

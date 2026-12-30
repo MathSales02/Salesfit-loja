@@ -21,12 +21,12 @@ async function openOrder(body?: object): Promise<string> {
   return created.id;
 }
 
-describe('regra: o mesmo CPF não paga duas vezes o mesmo plano', () => {
+describe('regra: o mesmo CPF não paga duas vezes o plano que está ativo', () => {
   it('bloqueia um novo pedido depois da compra, mesmo com outro nome, e-mail ou formato de CPF', async () => {
     await settle(await openOrder()).expect(200);
     const res = await order({ customer: { name: 'Outro Nome', email: 'b@example.com', cpf: '52998224725' } });
     expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('PLAN_ALREADY_PURCHASED');
+    expect(res.body.error.code).toBe('PLAN_STILL_ACTIVE');
   });
 
   it('permite outro plano para o mesmo CPF e o mesmo plano para outro CPF', async () => {
@@ -71,14 +71,91 @@ describe('regra: o mesmo CPF não paga duas vezes o mesmo plano', () => {
     expect(repeated.body.id).toBe(first.body.id);
   });
 
-  it('o próprio banco recusa um segundo pedido pago', async () => {
+  it('o próprio banco recusa dois períodos pagos que se sobrepõem', async () => {
     await settle(await openOrder()).expect(200);
     await expect(
       pool.query(
-        `INSERT INTO orders (plan_id, customer_name, customer_email, customer_cpf, amount_cents, status)
-         VALUES ('essencial', 'Ana', 'a@example.com', '52998224725', 9900, 'paid')`,
+        `INSERT INTO orders (plan_id, customer_name, customer_email, customer_cpf, amount_cents, status,
+                             duration_months, starts_at, expires_at)
+         VALUES ('essencial', 'Ana', 'a@example.com', '52998224725', 9900, 'paid',
+                 1, now() + interval '5 days', now() + interval '1 month')`,
       ),
-    ).rejects.toThrow('orders_one_paid_plan_per_cpf');
+    ).rejects.toThrow('orders_no_overlapping_periods');
+  });
+});
+
+describe('regra: renovação do plano', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  /** Paga um plano e muda as datas no banco para faltarem `daysLeft` dias. */
+  async function paidOrderExpiringIn(daysLeft: number): Promise<string> {
+    const id = await openOrder();
+    await settle(id).expect(200);
+    await pool.query(
+      `UPDATE orders SET starts_at = now() + make_interval(days => $2) - interval '1 month',
+                         expires_at = now() + make_interval(days => $2) WHERE id = $1`,
+      [id, daysLeft],
+    );
+    return id;
+  }
+  const get = async (id: string) => (await request(app).get(`/api/orders/${id}`).expect(200)).body;
+
+  it('o pagamento define o período conforme a duração do plano', async () => {
+    const id = await openOrder({ planId: 'evolucao' });
+    expect(await get(id)).toMatchObject({ startsAt: null, expiresAt: null, canRenew: false });
+
+    const { body: paid } = await settle(id).expect(200);
+    const expected = new Date(paid.startsAt);
+    expected.setMonth(expected.getMonth() + 3);
+    expect(Math.abs(Date.parse(paid.expiresAt) - expected.getTime())).toBeLessThan(4 * DAY);
+    expect(Date.parse(paid.expiresAt) - Date.parse(paid.renewableFrom)).toBe(7 * DAY);
+    expect(paid.canRenew).toBe(false);
+  });
+
+  it('com 8 dias restantes ainda bloqueia', async () => {
+    const id = await paidOrderExpiringIn(8);
+    expect((await get(id)).canRenew).toBe(false);
+    await order().expect(409);
+  });
+
+  it('nos últimos 7 dias libera, e o novo período começa no fim do atual', async () => {
+    const current = await paidOrderExpiringIn(6);
+    expect((await get(current)).canRenew).toBe(true);
+
+    const { body: renewed } = await settle(await openOrder()).expect(200);
+    expect(renewed.startsAt).toBe((await get(current)).expiresAt);
+
+    // Já renovado: volta a bloquear.
+    expect((await get(current)).canRenew).toBe(false);
+    await order().expect(409);
+  });
+
+  it('depois de vencido, o novo período começa no pagamento', async () => {
+    await paidOrderExpiringIn(-10);
+    const { body: renewed } = await settle(await openOrder()).expect(200);
+    expect(Math.abs(Date.parse(renewed.startsAt) - Date.now())).toBeLessThan(DAY / 24);
+  });
+
+  it('duas renovações ao mesmo tempo: só uma é paga', async () => {
+    await paidOrderExpiringIn(3);
+    const ids = [await openOrder(), await openOrder()];
+    const askGateway = vi.spyOn(gateway, 'settle').mockImplementation(
+      () => new Promise((resolve) => setTimeout(resolve, 200)),
+    );
+    const results = await Promise.all(ids.map((id) => settle(id)));
+    expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
+    expect(askGateway).toHaveBeenCalledTimes(1);
+    askGateway.mockRestore();
+  });
+
+  it('renova pelo preço atual do plano', async () => {
+    await paidOrderExpiringIn(3);
+    await pool.query("UPDATE plans SET price_cents = 10900 WHERE id = 'essencial'");
+    try {
+      expect((await order().expect(201)).body.amountCents).toBe(10900);
+    } finally {
+      await pool.query("UPDATE plans SET price_cents = 9900 WHERE id = 'essencial'");
+    }
   });
 });
 

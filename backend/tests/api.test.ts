@@ -43,7 +43,19 @@ describe('pedidos', () => {
   it('não devolve dados pessoais', async () => {
     const res = await request(app).post('/api/orders').send({ planId: 'essencial', customer }).expect(201);
     expect(Object.keys(res.body).sort()).toEqual(
-      ['amountCents', 'createdAt', 'id', 'payment', 'planId', 'planName', 'status'],
+      [
+        'amountCents',
+        'canRenew',
+        'createdAt',
+        'expiresAt',
+        'id',
+        'payment',
+        'planId',
+        'planName',
+        'renewableFrom',
+        'startsAt',
+        'status',
+      ],
     );
   });
 
