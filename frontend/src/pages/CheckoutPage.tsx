@@ -88,7 +88,7 @@ function CheckoutForm({ plan, renewal }: { plan: Plan; renewal: RenewalState | n
               disabled={submitting}
               aria-invalid={Boolean(errors[name])}
               aria-describedby={errors[name] ? `${name}-error` : undefined}
-              className="min-h-12 w-full rounded-2xl border border-muted/70 bg-white px-4 text-lg aria-invalid:border-2 aria-invalid:border-bad disabled:bg-mist"
+              className="min-h-12 w-full rounded-2xl border border-muted/70 bg-surface px-4 text-lg aria-invalid:border-2 aria-invalid:border-bad disabled:bg-raised"
               {...input}
             />
             {errors[name] && (
@@ -108,10 +108,10 @@ function CheckoutForm({ plan, renewal }: { plan: Plan; renewal: RenewalState | n
         </Button>
       </form>
 
-      <aside className="order-1 self-start rounded-3xl bg-white p-6 shadow-card md:order-2">
+      <aside className="order-1 self-start rounded-3xl bg-surface p-6 md:order-2">
         <h2 className="text-xl">Plano {plan.name}</h2>
         <p className="mt-1 text-muted">Acompanhamento por {formatMonths(plan.durationMonths)}</p>
-        {renewal && <p className="mt-4 rounded-2xl bg-mist p-4">{renewalText(renewal)}</p>}
+        {renewal && <p className="mt-4 rounded-2xl bg-raised p-4">{renewalText(renewal)}</p>}
         <p className="mt-6 text-3xl font-extrabold tabular-nums">{formatCents(plan.priceCents)}</p>
         <Link to="/" className="mt-4 inline-block py-2 underline underline-offset-4">
           Trocar de plano

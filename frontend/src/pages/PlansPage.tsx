@@ -5,26 +5,24 @@ import { Button } from '../components/Button';
 import { LoadError, Loading } from '../components/Feedback';
 import { PlanCard } from '../components/PlanCard';
 import { PlanDialog } from '../components/PlanDialog';
-import { formatCents, formatMonths } from '../lib/format';
 import { monthlySaving } from '../lib/plans';
 import { useLoad } from '../lib/useLoad';
 
 function SavingBanner({ plan, saving, onOpen }: { plan: Plan; saving: number; onOpen: () => void }) {
   return (
-    <section className="relative overflow-hidden rounded-[32px] bg-linear-to-br from-white via-mist to-brand-bright/50 p-6 shadow-card md:p-12">
-      <div className="relative z-10 max-w-60 md:max-w-md">
-        <p className="text-3xl leading-tight font-bold text-brand md:text-5xl">Pague {saving}% menos por mês</p>
-        <p className="mt-2 text-lg font-semibold md:text-2xl">no plano {plan.name}</p>
-        <p className="mt-2 text-ink/80">
-          {formatMonths(plan.durationMonths)} por {formatCents(plan.priceCents)}, comparado ao plano de 1 mês.
+    <section className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-linear-to-br from-surface via-surface to-brand/30 p-4 md:block md:rounded-[32px] md:p-12">
+      <div className="relative z-10 min-w-0 flex-1 md:max-w-md">
+        <p className="text-lg leading-tight min-[360px]:text-xl font-bold text-balance text-brand md:text-5xl md:leading-tight">Pague {saving}% menos por mês</p>
+        <p className="mt-1 text-sm md:mt-2 md:text-lg">
+          no plano {plan.name}, comparado ao de 1 mês
         </p>
-        <Button onClick={onOpen} className="mt-6">
-          Ver plano
-        </Button>
       </div>
+      <Button onClick={onOpen} className="relative z-10 shrink-0 px-4! md:mt-6 md:px-6!">
+        Ver plano
+      </Button>
       <Barbell
         months={plan.durationMonths}
-        className="absolute -right-28 -bottom-3 w-60 -rotate-30 md:-right-20 md:w-80 lg:top-1/2 lg:right-8 lg:bottom-auto lg:w-96 lg:-translate-y-1/2 lg:-rotate-12"
+        className="absolute -right-20 -bottom-3 hidden w-80 -rotate-30 md:block lg:top-1/2 lg:right-8 lg:bottom-auto lg:w-96 lg:-translate-y-1/2 lg:-rotate-12"
       />
     </section>
   );
@@ -41,8 +39,9 @@ function PlansCatalog({ plans }: { plans: Plan[] }) {
       {bestPlan && bestSaving > 0 && (
         <SavingBanner plan={bestPlan} saving={bestSaving} onOpen={() => setSelected(bestPlan)} />
       )}
-      <h1 className="mt-10 mb-5 text-2xl md:mt-14 md:text-3xl">Escolha seu plano</h1>
-      <ul className="grid gap-4 md:grid-cols-3 md:gap-6">
+      <h1 className="mt-5 text-xl md:mt-14 md:text-3xl">Escolha seu plano</h1>
+      <p className="mb-3 text-sm text-muted md:mt-1 md:mb-5 md:text-base">Consultoria fitness online</p>
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-6">
         {plans.map((plan, index) => (
           <PlanCard key={plan.id} plan={plan} saving={savings[index] ?? 0} onOpen={() => setSelected(plan)} />
         ))}

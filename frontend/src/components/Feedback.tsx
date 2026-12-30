@@ -22,7 +22,7 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
 
 export function Alert({ children }: { children: string }) {
   return (
-    <p role="alert" className="rounded-2xl bg-bad/5 px-4 py-3 text-bad">
+    <p role="alert" className="rounded-2xl bg-bad/10 px-4 py-3 text-bad">
       {children}
     </p>
   );

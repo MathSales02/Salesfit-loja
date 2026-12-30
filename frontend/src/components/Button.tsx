@@ -4,8 +4,8 @@ const base =
   'inline-flex min-h-12 items-center justify-center rounded-full px-6 py-3 text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60';
 
 export const buttonStyles = {
-  primary: `${base} bg-brand text-white hover:bg-brand-dark`,
-  secondary: `${base} border border-line bg-white text-ink hover:bg-mist`,
+  primary: `${base} bg-brand text-on-brand hover:bg-brand-hover`,
+  secondary: `${base} border border-line bg-surface text-ink hover:bg-raised`,
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {

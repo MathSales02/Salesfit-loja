@@ -53,7 +53,7 @@ function PixCode({ code }: { code: string }) {
   return (
     <div>
       <p className="mb-2 font-bold">Código PIX de teste (não pode ser pago)</p>
-      <code className="block rounded-2xl bg-mist p-4 break-all select-all">{code}</code>
+      <code className="block rounded-2xl bg-raised p-4 break-all select-all">{code}</code>
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <Button onClick={copy}>Copiar código</Button>
         <span role="status">{message}</span>
@@ -134,7 +134,7 @@ export function OrderPage() {
         <>
           <PixCode code={order.payment.pixCode} />
           {config?.simulationEnabled && (
-            <section className="rounded-3xl border-2 border-dashed border-line bg-white p-5">
+            <section className="rounded-3xl border-2 border-dashed border-line bg-surface p-5">
               <h2 className="text-lg">Simular a resposta do banco</h2>
               <p className="mt-1 mb-4 text-muted">
                 Disponível só em ambiente de testes.{' '}
